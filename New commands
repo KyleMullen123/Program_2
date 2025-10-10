@@ -1,0 +1,85 @@
+void send_join(int sockfd, uint32_t peer_id)
+    {
+        uint8_t buffer[5];
+        buffer[0] = 0;
+        uint32_t net_peer_id = htonl(peer_id);
+        memcpy(&buffer[1], &net_peer_id, 4);
+
+        send(sockfd, buffer, 5, 0);
+        printf("JOIN request sent. \n");
+    }
+
+    void send_publish(int sockfd)
+    {
+        DIR *d;
+        struct dirent *dir;
+        d = opendir("SharedFiles");
+        if(!d)
+        {
+            perror("opendir");
+            return;
+        }
+
+        uint8_t buffer[1200];
+        buffer[0] = 1;
+        uint32_t file_count = 0;
+        size_t offset = 5;
+
+        while((dir = readdir(d)) != NULL)
+        {
+            if(dir -> d_name[0] == '.')
+            {
+                size_t len = strlen(dir->d_name, len) + 1;
+                memcpy(&buffer[offset], dir->d_name, len);
+                offset += len;
+                file_count++;
+            }
+            closedir(d);
+        }
+        uint32_t net_count = htonl(file_count);
+        memcpy(%buffer[1], &net_count, 4);
+        send(sockfd, buffer, offset, 0);
+        printf("PUBLISH request sent (&u files). \n", file_count);
+    }
+
+    void send_search(int sockfd)
+    {
+        char filename[256];
+        printf("Enter a file name: ");
+        fgets(filename, sizeof(filename), stdin);
+        filename[strcspn(filename, "\n")] = 0;
+
+        size_t len = strlen(filename) + 1;
+        uint8_t *buffer = malloc(len + 1);
+        buffer[0] = 2;
+        memcpy(&buffer[1], filename, len);
+
+        send(sockfd, buffer, len + 1, 0);
+        free(buffer);
+
+        uint8_t response[10];
+        ssize_t n = recv(sockfd, response, sizeof(response), 0);
+        if(n <= 0)
+        {
+            printf("No response from registry, \n");
+            return;
+        }
+
+        uint32_t peer_id = ntohl(*(uint32_t*)&response[0]);
+        uint32_t ip = ntohl(*(uint32_t*)&response[4]);
+        uint16_t port = ntohl(*(uint16_t*)&response[8]);
+
+        if(peer_id == 0 && ip == 0 && port == 0)
+        {
+            printf("File not indexed by registry. \n");
+
+        }
+        else
+        {
+            struct in_addr addr;
+            addr.s_addr = htonl(ip);
+            printf("Peer %u\n", peer_id);
+            printf("Peer IP: %s:%d\n", inet_ntoa(addr), port);
+
+        }
+    }
