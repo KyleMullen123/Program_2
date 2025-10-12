@@ -174,7 +174,7 @@ int send_publish_request(int sockfd) {
     uint8_t request[MAX_REQUEST_SIZE];
     int offset = 0;
     int file_count = 0;
-    int DT_REG;
+    //int DT_REG;
 
     // Open SharedFiles directory
     if ((dir = opendir(SHARED_FILES_DIR)) == NULL) {
